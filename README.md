@@ -1,0 +1,30 @@
+# WP Share Bar
+
+A tiny WordPress plugin that adds a row of social share buttons to the top and bottom of every blog post, including new ones, automatically.
+
+- Buttons: LinkedIn, Facebook, X, WhatsApp, Email, Copy link
+- Inline SVG icons with brand-colour hover, responsive, no external requests
+- No tracking, no third-party scripts, no settings to configure
+- Only on single `post` pages, in the main loop (not feeds or excerpts)
+- Posts that already contain a hand-made bar (`data-ss-share`) are skipped
+
+## Install
+
+1. Download `wp-share-bar.zip` from this repo.
+2. WordPress admin: Plugins > Add New > Upload Plugin, then activate.
+
+## Customise
+
+Disable on a given post:
+
+```php
+add_filter( 'wp_share_bar_enabled', function ( $enabled, $post_id ) {
+	return $post_id === 123 ? false : $enabled;
+}, 10, 2 );
+```
+
+Colours live in the CSS string inside `wp-share-bar.php` (dark card by default).
+
+## License
+
+GPL-2.0-or-later
