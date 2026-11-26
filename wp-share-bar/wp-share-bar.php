@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: WP Share Bar
- * Description: Adds a row of social share buttons (LinkedIn, Facebook, X, WhatsApp, email, copy link) to the top and bottom of every blog post, including new ones. No tracking, no external scripts.
- * Version: 1.0.0
+ * Description: Adds a row of social share buttons (LinkedIn, Facebook, X, WhatsApp, email, copy link) to the top and bottom of every blog post and event, including new ones. No tracking, no external scripts.
+ * Version: 1.1.0
  * Author: SmartSite.ie
  * License: GPL-2.0-or-later
  * Text Domain: wp-share-bar
@@ -20,9 +20,21 @@ final class WP_Share_Bar {
 		add_filter( 'the_content', array( __CLASS__, 'filter_content' ), 20 );
 	}
 
-	/** Only on the main single blog post, never in feeds, excerpts or other loops. */
+	/**
+	 * Post types that get the bar: blog posts, plus events when the site has an "event" post type.
+	 * Change with the wp_share_bar_post_types filter.
+	 */
+	private static function post_types() {
+		$types = array( 'post' );
+		if ( post_type_exists( 'event' ) ) {
+			$types[] = 'event';
+		}
+		return (array) apply_filters( 'wp_share_bar_post_types', $types );
+	}
+
+	/** Only on the main single post or event, never in feeds, excerpts or other loops. */
 	private static function applies( $content ) {
-		if ( is_admin() || is_feed() || ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
+		if ( is_admin() || is_feed() || ! is_singular( self::post_types() ) || ! in_the_loop() || ! is_main_query() ) {
 			return false;
 		}
 		// Posts that already carry a hand-made bar are left alone.
@@ -36,8 +48,13 @@ final class WP_Share_Bar {
 		if ( ! self::applies( $content ) ) {
 			return $content;
 		}
-		$top    = self::bar( __( 'Share this article', 'wp-share-bar' ) );
-		$bottom = self::bar( __( 'Enjoyed this? Share it', 'wp-share-bar' ) );
+		if ( 'event' === get_post_type() ) {
+			$top    = self::bar( __( 'Share this event', 'wp-share-bar' ) );
+			$bottom = self::bar( __( 'Know someone who would enjoy this? Share it', 'wp-share-bar' ) );
+		} else {
+			$top    = self::bar( __( 'Share this article', 'wp-share-bar' ) );
+			$bottom = self::bar( __( 'Enjoyed this? Share it', 'wp-share-bar' ) );
+		}
 		return self::assets() . $top . $content . $bottom;
 	}
 
@@ -78,17 +95,19 @@ final class WP_Share_Bar {
 			return '';
 		}
 		self::$printed_assets = true;
-		$css = '.ss-share{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin:8px 0 28px;padding:14px 18px;background:#0b1d33;border:1px solid rgba(255,255,255,.1);border-radius:16px}'
-			. '.ss-share .lbl{font-weight:800;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:#19b8d8;margin-right:4px}'
+		// Colours are CSS custom properties, so a theme can restyle the bar with one rule, e.g. .ss-share{--ssb-bg:#173a2a}.
+		$css = '.ss-share{--ssb-bg:#0b1d33;--ssb-border:rgba(255,255,255,.1);--ssb-label:#19b8d8;--ssb-btn-bg:rgba(255,255,255,.06);--ssb-btn-border:rgba(255,255,255,.18);--ssb-btn-color:#fff;--ssb-accent:#19b8d8;--ssb-accent-text:#061426;--ssb-copy:#3b8df0;--ssb-msg:#7fdcf0;'
+			. 'display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin:8px 0 28px;padding:14px 18px;background:var(--ssb-bg);border:1px solid var(--ssb-border);border-radius:16px}'
+			. '.ss-share .lbl{font-weight:800;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ssb-label);margin-right:4px}'
 			. '.ss-share .btns{display:flex;flex-wrap:wrap;gap:10px}'
-			. '.ss-share a,.ss-share button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none!important;padding:0;transition:transform .15s,background .15s,border-color .15s}'
+			. '.ss-share a,.ss-share button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ssb-btn-border);background:var(--ssb-btn-bg);color:var(--ssb-btn-color);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none!important;padding:0;transition:transform .15s,background .15s,border-color .15s}'
 			. '.ss-share svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'
 			. '.ss-share svg.f{fill:currentColor;stroke:none}'
-			. '.ss-share a:hover,.ss-share button:hover{transform:translateY(-2px);color:#fff}'
+			. '.ss-share a:hover,.ss-share button:hover,.ss-share a:focus-visible,.ss-share button:focus-visible{transform:translateY(-2px);color:#fff}'
 			. '.ss-share .li:hover{background:#0a66c2;border-color:#0a66c2}.ss-share .fb:hover{background:#1877f2;border-color:#1877f2}'
 			. '.ss-share .xx:hover{background:#000;border-color:#555}.ss-share .wa:hover{background:#25d366;border-color:#25d366}'
-			. '.ss-share .em:hover{background:#19b8d8;border-color:#19b8d8;color:#061426}.ss-share .cp:hover{background:#3b8df0;border-color:#3b8df0}'
-			. '.ss-share .msg{font-size:.82rem;color:#7fdcf0;min-width:80px}'
+			. '.ss-share .em:hover{background:var(--ssb-accent);border-color:var(--ssb-accent);color:var(--ssb-accent-text)}.ss-share .cp:hover{background:var(--ssb-copy);border-color:var(--ssb-copy)}'
+			. '.ss-share .msg{font-size:.82rem;color:var(--ssb-msg);min-width:80px}'
 			. '@media(max-width:520px){.ss-share{padding:12px}.ss-share a,.ss-share button{width:42px;height:42px}}';
 		$js  = '(function(){document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;var url=b.getAttribute("data-copy"),box=b.closest(".ss-share"),msg=box&&box.querySelector(".msg");'
 			. 'var done=function(){if(msg){msg.textContent="Link copied";setTimeout(function(){msg.textContent=""},2200)}};'
