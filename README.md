@@ -2,6 +2,8 @@
 
 A tiny WordPress plugin that adds a row of social share buttons to the top and bottom of every blog post, including new ones, automatically.
 
+![WP Share Bar](docs/screenshot.png)
+
 - Buttons: LinkedIn, Facebook, X, WhatsApp, Email, Copy link
 - Inline SVG icons with brand-colour hover, responsive, no external requests
 - No tracking, no third-party scripts, no settings to configure
